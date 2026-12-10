@@ -15,18 +15,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
       - name: Install build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build libboost-dev p7zip-full unzip curl wget e2fsprogs android-sdk-libsparse-utils
-          yes | sdkmanager --licenses >/dev/null || true
+          command -v sdkmanager
+          sdkmanager --version
           sdkmanager 'ndk;29.0.14206865' 'platforms;android-36' 'build-tools;36.0.0'
           echo "NDK=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
           echo 'NDK_HOST=linux-x86_64' >> "$GITHUB_ENV"
       - name: Prepare ARM32 guest
         run: |
-          tools/extract_sysroot.sh
-          tools/build_guest.sh
+          bash tools/extract_sysroot.sh
+          bash tools/build_guest.sh
       - name: Build ARM64 translator
         run: |
           mkdir -p build/boost-headers
@@ -39,7 +42,7 @@ jobs:
           ninja -C build/android-arm64 zbridge zbproxy
       - name: Assemble APK
         run: |
-          tools/make_launcher_bundle.sh
+          bash tools/make_launcher_bundle.sh
           cd android/launcher
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
